@@ -2,7 +2,7 @@
   "mcpServers": {
     "clearstream": {
       "command": "npx",
-      "args": ["-y", "github:badisimo99/clearstream-mcp"],
+      "args": ["-y", "clearstream-mcp"],
       "env": {
         "APIFY_TOKEN": "YOUR_APIFY_API_TOKEN"
       }
