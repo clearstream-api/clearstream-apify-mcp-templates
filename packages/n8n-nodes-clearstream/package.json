@@ -1,6 +1,6 @@
 {
   "name": "n8n-nodes-clearstream",
-  "version": "1.0.3",
+  "version": "1.0.4",
   "description": "Official n8n Community Node for the 20 Clearstream pure-HTTP (256 MB, cookie-free, Standby-ready, $0.09-$4.90/1k) Apify Data APIs.",
   "keywords": [
     "n8n-community-node-package",
@@ -17,7 +17,8 @@
   "license": "MIT",
   "homepage": "https://apify.com/clearstream",
   "author": {
-    "name": "Clearstream (@clearstream)"
+    "name": "Clearstream (@clearstream)",
+    "email": "286830825+clearstream-api@users.noreply.github.com"
   },
   "repository": {
     "type": "git",
