@@ -2,13 +2,13 @@
   "mcpServers": {
     "clearstream": {
       "command": "npx",
-      "args": ["-y", "github:badisimo99/clearstream-mcp"],
+      "args": ["-y", "clearstream-mcp"],
       "env": {
         "APIFY_TOKEN": "YOUR_APIFY_API_TOKEN"
       }
     },
     "clearstream-oauth-remote": {
-      "url": "https://mcp.apify.com/?tools=clearstream/youtube-transcript-chapters-mcp,clearstream/linkedin-jobs-realtime-api,clearstream/google-ads-transparency-api,clearstream/linkedin-company-scraper-api,clearstream/youtube-channel-search-api"
+      "url": "https://mcp.apify.com/?tools=clearstream/youtube-transcript-chapters-mcp,clearstream/linkedin-jobs-realtime-api,clearstream/google-ads-transparency-api,clearstream/linkedin-company-scraper-api,clearstream/youtube-channel-search-api,clearstream/sitemap-llms-markdown-crawler-api,clearstream/shopify-store-products-intel-api,clearstream/sec-edgar-filings-rag-api,clearstream/ats-tech-jobs-boards-api,clearstream/seo-technical-audit-ai-api"
     }
   }
 }
