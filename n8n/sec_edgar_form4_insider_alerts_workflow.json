@@ -1,0 +1,346 @@
+{
+  "name": "Track SEC EDGAR Form 4 Insider Trades & 10-K/8-K Filings to Sheets & Slack",
+  "nodes": [
+    {
+      "parameters": {
+        "content": "## SEC EDGAR Form 4 Insider Trades & 10-K/8-K Filing Monitor\n\n### What this workflow does\nMonitors public companies directly against official SEC EDGAR endpoints over pure HTTP (no browser, zero login):\n- Fetches latest **Form 4 insider buys/sells**, **8-K material events**, **10-K**, and **10-Q** filings by ticker or CIK\n- Extracts normalized **XBRL financial facts** (revenue, net income, EPS, cash, debt)\n- Uses `onlyNewItems: true` so repeat runs only trigger on newly filed SEC documents (`$0` on already-seen filings)\n- Logs every filing to **Google Sheets** and posts instant **Slack** alerts\n\n### Who it's for\nEquity analysts, quant researchers, fintech founders, and corporate intelligence teams.",
+        "height": 360,
+        "width": 440,
+        "color": 4
+      },
+      "id": "note-overview",
+      "name": "Workflow Overview",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        120,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Setup (3 Minutes)\n\n1. **Apify API Token (Free $5/mo credit covers ~2,000 filings):**\n   - Sign up at https://apify.com/clearstream/sec-edgar-filings-rag-api\n   - Create an **HTTP Header Auth** credential in n8n:\n     - **Name:** `Authorization`\n     - **Value:** `Bearer YOUR_APIFY_API_TOKEN`\n2. **Edit `Configure Inputs`:** Enter your watchlist tickers (`AAPL`, `NVDA`, `MSFT`) and form types (`4`, `8-K`, `10-K`, `10-Q`).\n3. **Connect Google Sheets & Slack:** Choose your filings tracker sheet and trading/research channel.",
+        "height": 340,
+        "width": 430,
+        "color": 5
+      },
+      "id": "note-setup",
+      "name": "Setup Instructions",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        600,
+        -160
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Filtering & Cost Notes\n\n- **Filter Valid Filings** ensures only records with an accession number or form type flow downstream.\n- **Format Filing Alert** flattens ticker, form type, filing date, insider summary, and direct SEC URL.\n- **Cost Control:** Pure-HTTP 256 MB Actor (`$2.25 / 1,000 filings`), with `onlyNewItems: true` skipping duplicates at `$0`.",
+        "height": 260,
+        "width": 430,
+        "color": 6
+      },
+      "id": "note-output",
+      "name": "Output & Cost Notes",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1080,
+        -100
+      ]
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "hours",
+              "hoursInterval": 6
+            }
+          ]
+        }
+      },
+      "id": "node-schedule",
+      "name": "Scheduled Trigger",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        160,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "cfg-1",
+              "name": "tickersOrCiks",
+              "value": "={{ [\"AAPL\", \"NVDA\", \"MSFT\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "cfg-2",
+              "name": "formTypes",
+              "value": "={{ [\"4\", \"8-K\", \"10-K\", \"10-Q\"] }}",
+              "type": "array"
+            },
+            {
+              "id": "cfg-3",
+              "name": "maxFilingsPerCompany",
+              "value": 5,
+              "type": "number"
+            },
+            {
+              "id": "cfg-4",
+              "name": "onlyNewItems",
+              "value": true,
+              "type": "boolean"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-config",
+      "name": "Configure Inputs",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        400,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/clearstream~sec-edgar-filings-rag-api/run-sync-get-dataset-items?clean=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ tickersOrCiks: $json.tickersOrCiks, formTypes: $json.formTypes, maxFilingsPerCompany: $json.maxFilingsPerCompany, includeXbrlFinancials: true, includeInsiderTrades: true, includeDocumentMarkdown: false, onlyNewItems: $json.onlyNewItems }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "node-apify",
+      "name": "Fetch SEC EDGAR Filings & Form 4",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        660,
+        300
+      ],
+      "notes": "Pure-HTTP 256 MB Apify Actor (clearstream/sec-edgar-filings-rag-api). Set HTTP Header Auth: Authorization = Bearer YOUR_APIFY_TOKEN."
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "cond-main",
+              "leftValue": "={{ String($json.formType || $json.form || '') }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "node-filter",
+      "name": "Filter Valid SEC Filings",
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        920,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "out-1",
+              "name": "detectedAt",
+              "value": "={{ $now.toISO() }}",
+              "type": "string"
+            },
+            {
+              "id": "out-2",
+              "name": "ticker",
+              "value": "={{ $json.ticker || $json.cik || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "out-3",
+              "name": "companyName",
+              "value": "={{ $json.companyName || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "out-4",
+              "name": "formType",
+              "value": "={{ $json.formType || $json.form || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "out-5",
+              "name": "filingDate",
+              "value": "={{ $json.filingDate || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "out-6",
+              "name": "accessionNumber",
+              "value": "={{ $json.accessionNumber || '' }}",
+              "type": "string"
+            },
+            {
+              "id": "out-7",
+              "name": "primaryDocUrl",
+              "value": "={{ $json.filingUrl || $json.documentUrl || '' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-format",
+      "name": "Format SEC Filing Record",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        1160,
+        300
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "SEC_Filings",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {}
+        },
+        "options": {}
+      },
+      "id": "node-sheets",
+      "name": "Append to Google Sheets",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1440,
+        200
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_SLACK_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "={{ `New SEC *Form ${$json.formType}* \u2014 *${$json.ticker}* (${$json.companyName}) filed ${$json.filingDate}\\nAccession: ${$json.accessionNumber}\\n${$json.primaryDocUrl}` }}",
+        "otherOptions": {}
+      },
+      "id": "node-slack",
+      "name": "Notify Slack Channel",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        1440,
+        420
+      ]
+    }
+  ],
+  "connections": {
+    "Scheduled Trigger": {
+      "main": [
+        [
+          {
+            "node": "Configure Inputs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Configure Inputs": {
+      "main": [
+        [
+          {
+            "node": "Fetch SEC EDGAR Filings & Form 4",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Fetch SEC EDGAR Filings & Form 4": {
+      "main": [
+        [
+          {
+            "node": "Filter Valid SEC Filings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter Valid SEC Filings": {
+      "main": [
+        [
+          {
+            "node": "Format SEC Filing Record",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format SEC Filing Record": {
+      "main": [
+        [
+          {
+            "node": "Append to Google Sheets",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Notify Slack Channel",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "pinData": {},
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "meta": {
+    "templateCredsSetupCompleted": false
+  }
+}

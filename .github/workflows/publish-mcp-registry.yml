@@ -16,6 +16,19 @@ jobs:
       contents: read
     steps:
       - uses: actions/checkout@v4
+      - name: Wait for npm package version in server.json
+        run: |
+          VER=$(node -e "console.log(JSON.parse(require('fs').readFileSync('server.json','utf8')).packages[0].version)")
+          for i in $(seq 1 18); do
+            if curl -fsS "https://registry.npmjs.org/clearstream-mcp/${VER}" >/dev/null; then
+              echo "npm clearstream-mcp@${VER} is live"
+              exit 0
+            fi
+            echo "Waiting for clearstream-mcp@${VER} on npm (${i}/18)..."
+            sleep 10
+          done
+          echo "Timed out waiting for clearstream-mcp@${VER} on npm"
+          exit 1
       - name: Install mcp-publisher
         run: |
           curl -fsSL "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_linux_amd64.tar.gz" | tar -xz mcp-publisher
