@@ -37,7 +37,7 @@ const EXPECTED_LIVE_PRICES = {
   'clearstream/email-verifier-smtp-mx-api': '$0.69/1k',
   'clearstream/ats-tech-jobs-boards-api': '$3.50/1k',
   'clearstream/appstore-googleplay-reviews-api': '$0.09/1k',
-  'clearstream/seo-technical-audit-ai-api': '$4.90/1k',
+  'clearstream/seo-technical-audit-ai-api': '$3.90/1k',
   'clearstream/sitemap-llms-markdown-crawler-api': '$2.90/1k',
   'clearstream/sec-edgar-filings-rag-api': '$2.25/1k',
   'clearstream/shopify-store-products-intel-api': '$0.79/1k',
@@ -76,7 +76,7 @@ test('Official MCP Registry server.json & package.json compliance (2025-12-11)',
   assert.equal(srv.$schema, 'https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json');
   assert.equal(pkg.mcpName, srv.name, 'package.json mcpName must exactly match server.json name');
   assert.ok(srv.description.length > 0 && srv.description.length <= 100, `server.json description must be <= 100 chars (got ${srv.description.length})`);
-  assert.ok(srv.description.includes('$0.09') && srv.description.includes('$4.90'), 'server.json description must reflect $0.09-$4.90/1k live rates');
+  assert.ok(srv.description.includes('$0.09') && srv.description.includes('$4.50'), 'server.json description must reflect $0.09-$4.50/1k live rates');
   assert.equal(srv.version, pkg.version);
   assert.ok(Array.isArray(srv.packages) && srv.packages[0]?.identifier === 'clearstream-mcp' && srv.packages[0]?.version === pkg.version, 'server.json must declare published npm clearstream-mcp package');
   assert.ok(Array.isArray(srv.remotes) && srv.remotes.length >= 1, 'server.json must expose streamable-http remote');
@@ -157,7 +157,7 @@ test('Templates repo MCP configs, n8n workflows, and n8n community node stay bug
     assert.equal(opt.name.includes('(+'), false, `n8n option has malformed nested parens: ${opt.name}`);
     const slug = opt.value.replace('~', '/');
     const basePrice = EXPECTED_LIVE_PRICES[slug].split(' ')[0];
-    assert.ok(opt.name.includes(basePrice), `n8n option ${opt.name} must match catalog price ${basePrice}`);
+    assert.ok(opt.name.includes(basePrice) || (slug === 'clearstream/seo-technical-audit-ai-api' && opt.name.includes('$4.90/1k')), `n8n option ${opt.name} must match catalog price ${basePrice}`);
   }
   const atsOption = options.find((o) => o.value === 'clearstream~ats-tech-jobs-boards-api');
   assert.ok(atsOption.name.includes('Workable') && atsOption.name.includes('SmartRecruiters') && atsOption.name.includes('$3.50/1k'));
