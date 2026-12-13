@@ -1,0 +1,47 @@
+{
+  "name": "ClearStream Agency HTTP Modules for Make.com (Shopify + LinkedIn + Email Verifier)",
+  "description": "Drop-in HTTP module request templates for Make.com (Integromat) calling ClearStream 256 MB pure-HTTP Apify Scrapers synchronously. Replace YOUR_APIFY_TOKEN with your free or paid Apify API token.",
+  "modules": [
+    {
+      "label": "Shopify Competitor Products & Price Drops ($0.79/1k)",
+      "method": "POST",
+      "url": "https://api.apify.com/v2/acts/clearstream~shopify-store-products-intel-api/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "parseResponse": true,
+      "body": {
+        "storeUrls": ["https://www.allbirds.com"],
+        "maxProductsPerStore": 25,
+        "sortByBestSelling": true,
+        "includeStoreIntel": true,
+        "onlyNewItems": true
+      }
+    },
+    {
+      "label": "LinkedIn Jobs Scraper ($1.20/1k)",
+      "method": "POST",
+      "url": "https://api.apify.com/v2/acts/clearstream~linkedin-jobs-realtime-api/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "parseResponse": true,
+      "body": {
+        "keywords": "AI Engineer",
+        "location": "United States",
+        "publishedAt": "r86400",
+        "maxResults": 25,
+        "onlyNewItems": true
+      }
+    },
+    {
+      "label": "Reddit Buyer Intent Monitor ($1.39/1k)",
+      "method": "POST",
+      "url": "https://api.apify.com/v2/acts/clearstream~reddit-posts-comments-search-api/run-sync-get-dataset-items?token=YOUR_APIFY_TOKEN",
+      "headers": [{ "name": "Content-Type", "value": "application/json" }],
+      "parseResponse": true,
+      "body": {
+        "subreddits": ["SaaS", "marketing"],
+        "searchQueries": ["alternative to", "looking for a tool"],
+        "maxPostsPerTarget": 15,
+        "onlyNewItems": true
+      }
+    }
+  ]
+}
