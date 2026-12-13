@@ -85,7 +85,7 @@ https://mcp.apify.com/?tools=clearstream/youtube-transcript-chapters-mcp,clearst
 }
 ```
 
-Or connect any Actor directly over Apify Standby Streamable-HTTP MCP (`POST https://clearstream--<actor-name>.apify.actor/mcp`) or via [`mcp/all_20_actors_mcp_config.json`](./mcp/all_20_actors_mcp_config.json).
+Or connect any Actor directly over Apify's native Streamable-HTTP MCP (`https://mcp.apify.com/?tools=clearstream/<actor-name>`) or via [`mcp/all_20_actors_mcp_config.json`](./mcp/all_20_actors_mcp_config.json).
 
 ---
 

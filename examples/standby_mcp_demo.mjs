@@ -9,8 +9,8 @@ if (!TOKEN) {
   process.exit(1);
 }
 
-// 1. Sub-second Standby REST call (no cold start)
-const standbyRes = await fetch('https://clearstream--youtube-transcript-chapters-mcp.apify.actor/run', {
+// 1. Synchronous REST API call (returns dataset JSON items directly)
+const restRes = await fetch('https://api.apify.com/v2/acts/clearstream~youtube-transcript-chapters-mcp/run-sync-get-dataset-items', {
   method: 'POST',
   headers: {
     'Content-Type': 'application/json',
@@ -22,13 +22,14 @@ const standbyRes = await fetch('https://clearstream--youtube-transcript-chapters
     includeRagChunks: true,
   }),
 });
-console.log('Standby REST status:', standbyRes.status, await standbyRes.json());
+console.log('Sync REST status:', restRes.status, await restRes.json());
 
-// 2. Native Streamable-HTTP MCP JSON-RPC 2.0 call (POST /mcp)
-const mcpRes = await fetch('https://clearstream--youtube-transcript-chapters-mcp.apify.actor/mcp', {
+// 2. Native Apify Streamable-HTTP MCP JSON-RPC 2.0 call
+const mcpRes = await fetch('https://mcp.apify.com/?tools=clearstream/youtube-transcript-chapters-mcp', {
   method: 'POST',
   headers: {
     'Content-Type': 'application/json',
+    Accept: 'application/json, text/event-stream',
     Authorization: `Bearer ${TOKEN}`,
   },
   body: JSON.stringify({
@@ -37,4 +38,4 @@ const mcpRes = await fetch('https://clearstream--youtube-transcript-chapters-mcp
     method: 'tools/list',
   }),
 });
-console.log('Native MCP tools/list:', mcpRes.status, await mcpRes.json());
+console.log('Native MCP tools/list:', mcpRes.status, await mcpRes.text());
