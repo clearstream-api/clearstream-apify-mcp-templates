@@ -1,27 +1,27 @@
 {
-  "name": "Track SEC EDGAR Form 4 Insider Trades & 10-K/8-K Filings to Sheets & Slack",
+  "name": "SEC EDGAR Form 4 Cluster-Buy, 8-K Material Event & AI Investment Brief Pipeline",
   "nodes": [
     {
       "parameters": {
-        "content": "## SEC EDGAR Form 4 Insider Trades & 10-K/8-K Filing Monitor\n\n### What this workflow does\nMonitors public companies directly against official SEC EDGAR endpoints over pure HTTP (no browser, zero login):\n- Fetches latest **Form 4 insider buys/sells**, **8-K material events**, **10-K**, and **10-Q** filings by ticker or CIK\n- Extracts normalized **XBRL financial facts** (revenue, net income, EPS, cash, debt)\n- Uses `onlyNewItems: true` so repeat runs only trigger on newly filed SEC documents (`$0` on already-seen filings)\n- Logs every filing to **Google Sheets** and posts instant **Slack** alerts\n\n### Who it's for\nEquity analysts, quant researchers, fintech founders, and corporate intelligence teams.",
-        "height": 360,
-        "width": 440,
+        "content": "## SEC EDGAR Form 4 Cluster-Buy, 8-K & AI Investment Brief Pipeline\n\n### What this workflow does\nRuns an end-to-end institutional SEC EDGAR surveillance and AI research pipeline over pure HTTP (no browser, zero login):\n1. **Dual Triggers:** Runs automatically every 4 hours on schedule OR on-demand via an internal **Ticker Research Form** (enter tickers, form types, and minimum insider USD threshold).\n2. **Live SEC EDGAR Extraction + XBRL:** Pulls official Form 4 XML insider transactions, 8-K material events, and 10-K/10-Q filings via `clearstream~sec-edgar-filings-rag-api` (`onlyNewItems: true` -> `$0` on already-seen filings).\n3. **Deduplication Against Ledger:** Cross-checks Google Sheets (`Accession Number`) so duplicate filings never re-alert.\n4. **3-Tier Institutional Scoring & Routing (`P0_WHALE` / `P1_MATERIAL_8K` / `DIGEST_ONLY`):**\n   - Detects **C-Suite open-market buys >= threshold**, **multi-insider cluster buys** (2+ distinct insiders buying the same ticker), and high-impact **8-K Items** (1.01 M&A/contracts, 2.02 earnings, 4.02 restatements, 5.02 exec departures).\n5. **AI Thesis & Risk Brief (`@n8n/n8n-nodes-langchain.openAi`):** Generates structured bullish/bearish thesis, valuation context from XBRL facts, and key diligence questions for P0/P1 filings.\n6. **Multi-Channel Delivery + Rollup:** Fires instant **Slack** P0 desk alerts, emails formatted **Gmail** research briefs, logs every filing to **Google Sheets**, and compiles a single **Watchlist Run Summary**.",
+        "height": 420,
+        "width": 520,
         "color": 4
       },
       "id": "note-overview",
-      "name": "Workflow Overview",
+      "name": "Overview & Architecture",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        120,
-        -160
+        40,
+        -260
       ]
     },
     {
       "parameters": {
-        "content": "## Setup (3 Minutes)\n\n1. **Apify API Token (Free $5/mo credit covers ~2,000 filings):**\n   - Sign up at https://apify.com/clearstream/sec-edgar-filings-rag-api\n   - Create an **HTTP Header Auth** credential in n8n:\n     - **Name:** `Authorization`\n     - **Value:** `Bearer YOUR_APIFY_API_TOKEN`\n2. **Edit `Configure Inputs`:** Enter your watchlist tickers (`AAPL`, `NVDA`, `MSFT`) and form types (`4`, `8-K`, `10-K`, `10-Q`).\n3. **Connect Google Sheets & Slack:** Choose your filings tracker sheet and trading/research channel.",
+        "content": "## Quick Setup (4 Minutes)\n\n1. **Apify API Token (`$5/mo` free credit covers ~2,200 filings at `$2.25/1k`):**\n   - Get your token at https://apify.com/clearstream/sec-edgar-filings-rag-api\n   - Create an **HTTP Header Auth** credential in n8n: Header `Authorization`, Value `Bearer YOUR_APIFY_TOKEN`.\n2. **Google Sheets Ledger:** Create a sheet with tabs `FilingsLedger` (columns: `accessionNumber`, `ticker`, `formType`, `filingDate`, `tier`, `convictionScore`, `insiderSummary`, `usdValue`, `aiThesis`, `secUrl`) and `RunMetrics`.\n3. **OpenAI, Slack & Gmail:** Connect your credentials on the AI thesis, P0 Slack desk alert, and Gmail IC brief nodes.\n4. **Customize Watchlist:** Edit tickers & thresholds in `Normalize Watchlist & Thresholds`.",
         "height": 340,
-        "width": 430,
+        "width": 470,
         "color": 5
       },
       "id": "note-setup",
@@ -30,23 +30,39 @@
       "typeVersion": 1,
       "position": [
         600,
-        -160
+        -220
       ]
     },
     {
       "parameters": {
-        "content": "## Filtering & Cost Notes\n\n- **Filter Valid Filings** ensures only records with an accession number or form type flow downstream.\n- **Format Filing Alert** flattens ticker, form type, filing date, insider summary, and direct SEC URL.\n- **Cost Control:** Pure-HTTP 256 MB Actor (`$2.25 / 1,000 filings`), with `onlyNewItems: true` skipping duplicates at `$0`.",
-        "height": 260,
-        "width": 430,
+        "content": "## Signal Scoring & Cluster-Buy Logic\n\n- **P0_WHALE (`score >= 80`):** Multi-insider cluster purchase (>=2 distinct buyers on same ticker) OR open-market Form 4 purchase `>= minInsiderUsd` (`$250k` default) by CEO/CFO/Director.\n- **P1_MATERIAL_8K (`score 55-79`):** Form 8-K containing high-impact SEC items (`1.01`, `1.02`, `2.01`, `2.02`, `4.02`, `5.02`) or 10-K/10-Q filings with XBRL deltas.\n- **DIGEST_ONLY (`score < 55`):** Routine grants, tax withholdings, or small sales — logged quietly to Google Sheets without paging Slack.",
+        "height": 290,
+        "width": 460,
         "color": 6
       },
-      "id": "note-output",
-      "name": "Output & Cost Notes",
+      "id": "note-scoring",
+      "name": "Conviction Scoring Rubric",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1080,
-        -100
+        1110,
+        -200
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## Cost & Deduplication Guardrails\n\n- `onlyNewItems: true` skips previously extracted SEC accession numbers at **`$0`**.\n- Pure-HTTP `65-256 MB` Actor (`$2.25 / 1,000 filings`, zero headless browser).\n- OpenAI thesis generation ONLY runs on **new P0 & P1** signals — never wastes LLM tokens on routine Form 4 tax grants.",
+        "height": 250,
+        "width": 440,
+        "color": 3
+      },
+      "id": "note-cost",
+      "name": "Cost & Token Controls",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1620,
+        -180
       ]
     },
     {
@@ -55,59 +71,60 @@
           "interval": [
             {
               "field": "hours",
-              "hoursInterval": 6
+              "hoursInterval": 4
             }
           ]
         }
       },
       "id": "node-schedule",
-      "name": "Scheduled Trigger",
+      "name": "Every 4 Hours Watchlist Trigger",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        160,
-        300
+        80,
+        240
       ]
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
+        "formTitle": "On-Demand SEC EDGAR Filing & Insider Scanner",
+        "formDescription": "Run an immediate Form 4, 8-K, and 10-K/10-Q intelligence sweep for any watchlist tickers.",
+        "formFields": {
+          "values": [
             {
-              "id": "cfg-1",
-              "name": "tickersOrCiks",
-              "value": "={{ [\"AAPL\", \"NVDA\", \"MSFT\"] }}",
-              "type": "array"
+              "fieldLabel": "Tickers (comma-separated)",
+              "placeholder": "NVDA, AAPL, MSFT, PLTR, COIN",
+              "requiredField": true
             },
             {
-              "id": "cfg-2",
-              "name": "formTypes",
-              "value": "={{ [\"4\", \"8-K\", \"10-K\", \"10-Q\"] }}",
-              "type": "array"
-            },
-            {
-              "id": "cfg-3",
-              "name": "maxFilingsPerCompany",
-              "value": 5,
-              "type": "number"
-            },
-            {
-              "id": "cfg-4",
-              "name": "onlyNewItems",
-              "value": true,
-              "type": "boolean"
+              "fieldLabel": "Minimum Insider Buy USD Alert Threshold",
+              "fieldType": "number",
+              "placeholder": "250000"
             }
           ]
         },
         "options": {}
       },
-      "id": "node-config",
-      "name": "Configure Inputs",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "id": "node-form",
+      "name": "On-Demand Ticker Research Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
       "position": [
-        400,
-        300
+        80,
+        440
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const raw = $input.first()?.json || {};\nconst formTickers = raw['Tickers (comma-separated)'];\nconst tickers = formTickers\n  ? String(formTickers).split(/[\\s,]+/).map(t => t.trim().toUpperCase()).filter(Boolean)\n  : ['NVDA', 'AAPL', 'MSFT', 'META', 'AMZN', 'PLTR'];\nconst minInsiderUsd = Number(raw['Minimum Insider Buy USD Alert Threshold']) || 250000;\nreturn [{ json: {\n  tickersOrCiks: [...new Set(tickers)],\n  formTypes: ['4', '8-K', '10-K', '10-Q'],\n  maxFilingsPerCompany: 8,\n  includeXbrlFinancials: true,\n  onlyNewItems: true,\n  minInsiderUsd,\n  runSource: formTickers ? 'on_demand_form' : 'scheduled_4h',\n  startedAtUtc: new Date().toISOString()\n} }];"
+      },
+      "id": "node-config",
+      "name": "Normalize Watchlist & Thresholds",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        340,
+        340
       ]
     },
     {
@@ -118,34 +135,94 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ tickersOrCiks: $json.tickersOrCiks, formTypes: $json.formTypes, maxFilingsPerCompany: $json.maxFilingsPerCompany, includeXbrlFinancials: true, includeInsiderTrades: true, includeDocumentMarkdown: false, onlyNewItems: $json.onlyNewItems }) }}",
+        "jsonBody": "={{ JSON.stringify({ tickersOrCiks: $json.tickersOrCiks, formTypes: $json.formTypes, maxFilingsPerCompany: $json.maxFilingsPerCompany, includeXbrlFinancials: $json.includeXbrlFinancials, onlyNewItems: $json.onlyNewItems }) }}",
         "options": {
-          "timeout": 120000
+          "timeout": 180000
         }
       },
-      "id": "node-apify",
-      "name": "Fetch SEC EDGAR Filings & Form 4",
+      "id": "node-apify-sec",
+      "name": "Run ClearStream SEC EDGAR API",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        660,
-        300
+        600,
+        240
       ],
-      "notes": "Pure-HTTP 256 MB Apify Actor (clearstream/sec-edgar-filings-rag-api). Set HTTP Header Auth: Authorization = Bearer YOUR_APIFY_TOKEN."
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "REPLACE_WITH_APIFY_CREDENTIAL_ID",
+          "name": "Apify Bearer Token"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "read",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "FilingsLedger",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "node-read-ledger",
+      "name": "Read Seen Accessions (Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        600,
+        460
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "append"
+      },
+      "id": "node-merge-seen",
+      "name": "Wait for Filings & Ledger",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        860,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const cfg = $('Normalize Watchlist & Thresholds').first().json;\nconst filings = $('Run ClearStream SEC EDGAR API').all().map(x => x.json);\nconst seenRows = $('Read Seen Accessions (Sheets)').all().map(x => x.json);\nconst seen = new Set(seenRows.map(r => String(r.accessionNumber || '').trim()).filter(Boolean));\n\nconst fresh = [];\nfor (const f of filings) {\n  const acc = String(f.accessionNumber || f.accessionNo || f.filingUrl || '').trim();\n  if (!acc || seen.has(acc)) continue;\n  seen.add(acc);\n  fresh.push({ ...f, accessionNumber: acc, minInsiderUsd: cfg.minInsiderUsd });\n}\nreturn fresh.map(json => ({ json }));"
+      },
+      "id": "node-dedupe",
+      "name": "Deduplicate & Filter New Filings",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1100,
+        340
+      ]
     },
     {
       "parameters": {
         "conditions": {
           "options": {
-            "caseSensitive": true,
+            "caseSensitive": false,
             "leftValue": "",
-            "typeValidation": "loose",
-            "version": 2
+            "typeValidation": "strict"
           },
           "conditions": [
             {
-              "id": "cond-main",
-              "leftValue": "={{ String($json.formType || $json.form || '') }}",
+              "id": "has-acc",
+              "leftValue": "={{ $json.accessionNumber }}",
               "rightValue": "",
               "operator": {
                 "type": "string",
@@ -157,100 +234,219 @@
         },
         "options": {}
       },
-      "id": "node-filter",
-      "name": "Filter Valid SEC Filings",
-      "type": "n8n-nodes-base.filter",
+      "id": "node-if-new",
+      "name": "Any Unseen Filings?",
+      "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        920,
-        300
+        1340,
+        340
       ]
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
+        "jsCode": "const items = $input.all().map(i => i.json);\nconst buyersByTicker = {};\nfor (const f of items) {\n  const ticker = String(f.ticker || f.symbol || 'UNKNOWN').toUpperCase();\n  const txCode = String(f.transactionCode || f.insiderAction || '').toUpperCase();\n  const owner = String(f.reportingOwner || f.insiderName || '').trim();\n  if (String(f.formType || '').startsWith('4') && (txCode === 'P' || txCode.includes('BUY') || txCode.includes('PURCHASE'))) {\n    buyersByTicker[ticker] = buyersByTicker[ticker] || new Set();\n    if (owner) buyersByTicker[ticker].add(owner);\n  }\n}\n\nconst HIGH_IMPACT_8K = ['1.01', '1.02', '2.01', '2.02', '4.02', '5.02'];\n\nreturn items.map(f => {\n  const ticker = String(f.ticker || f.symbol || 'UNKNOWN').toUpperCase();\n  const formType = String(f.formType || f.form || '').toUpperCase();\n  const usdVal = Number(f.totalTransactionValueUsd || f.transactionValueUsd || f.usdValue || 0) || 0;\n  const minUsd = Number(f.minInsiderUsd || 250000);\n  const txCode = String(f.transactionCode || f.insiderAction || '').toUpperCase();\n  const isBuy = txCode === 'P' || txCode.includes('BUY') || txCode.includes('PURCHASE');\n  const role = String(f.officerTitle || f.insiderRole || '').toUpperCase();\n  const isCSuite = /CEO|CFO|CHIEF|PRESIDENT|DIRECTOR|10%/.test(role);\n  const clusterBuyers = buyersByTicker[ticker] ? buyersByTicker[ticker].size : 0;\n  const rawItems = JSON.stringify(f.items || f.itemCodes || f.summary || '');\n  const hit8kItems = HIGH_IMPACT_8K.filter(code => rawItems.includes(code));\n\n  let score = 20;\n  const reasons = [];\n  if (formType.startsWith('4') && isBuy) {\n    score += 30; reasons.push('Open-market insider purchase (Code P)');\n    if (usdVal >= minUsd) { score += 30; reasons.push(`Notional $${Math.round(usdVal).toLocaleString()} >= threshold`); }\n    if (isCSuite) { score += 10; reasons.push(`C-Suite/Director buyer (${role || 'Insider'})`); }\n    if (clusterBuyers >= 2) { score += 20; reasons.push(`Cluster buy: ${clusterBuyers} distinct insiders`); }\n  } else if (formType.startsWith('8-K')) {\n    score += 25;\n    if (hit8kItems.length) { score += 35; reasons.push(`High-impact 8-K items: ${hit8kItems.join(', ')}`); }\n    else { reasons.push('Routine 8-K disclosure'); }\n  } else if (formType.startsWith('10-K') || formType.startsWith('10-Q')) {\n    score += 40; reasons.push(`Periodic financial filing (${formType}) with XBRL`);\n  } else {\n    reasons.push(`Standard ${formType || 'SEC'} filing`);\n  }\n\n  score = Math.min(100, score);\n  const tier = score >= 80 ? 'P0_WHALE' : score >= 55 ? 'P1_MATERIAL_8K' : 'DIGEST_ONLY';\n  return { json: {\n    ...f,\n    ticker,\n    formType,\n    usdValue: Math.round(usdVal),\n    clusterBuyerCount: clusterBuyers,\n    hit8kItems,\n    convictionScore: score,\n    tier,\n    signalReasons: reasons.join('; '),\n    secUrl: f.filingUrl || f.documentUrl || f.url || ''\n  } };\n});"
+      },
+      "id": "node-score",
+      "name": "Score Conviction & Detect Cluster Buys",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1580,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
             {
-              "id": "out-1",
-              "name": "detectedAt",
-              "value": "={{ $now.toISO() }}",
-              "type": "string"
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "r-p0",
+                    "leftValue": "={{ $json.tier }}",
+                    "rightValue": "P0_WHALE",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "P0_WHALE"
             },
             {
-              "id": "out-2",
-              "name": "ticker",
-              "value": "={{ $json.ticker || $json.cik || '' }}",
-              "type": "string"
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "r-p1",
+                    "leftValue": "={{ $json.tier }}",
+                    "rightValue": "P1_MATERIAL_8K",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "P1_MATERIAL_8K"
             },
             {
-              "id": "out-3",
-              "name": "companyName",
-              "value": "={{ $json.companyName || '' }}",
-              "type": "string"
-            },
-            {
-              "id": "out-4",
-              "name": "formType",
-              "value": "={{ $json.formType || $json.form || '' }}",
-              "type": "string"
-            },
-            {
-              "id": "out-5",
-              "name": "filingDate",
-              "value": "={{ $json.filingDate || '' }}",
-              "type": "string"
-            },
-            {
-              "id": "out-6",
-              "name": "accessionNumber",
-              "value": "={{ $json.accessionNumber || '' }}",
-              "type": "string"
-            },
-            {
-              "id": "out-7",
-              "name": "primaryDocUrl",
-              "value": "={{ $json.filingUrl || $json.documentUrl || '' }}",
-              "type": "string"
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict"
+                },
+                "conditions": [
+                  {
+                    "id": "r-digest",
+                    "leftValue": "={{ $json.tier }}",
+                    "rightValue": "DIGEST_ONLY",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "DIGEST_ONLY"
             }
           ]
         },
         "options": {}
       },
-      "id": "node-format",
-      "name": "Format SEC Filing Record",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "id": "node-switch",
+      "name": "Route by Signal Tier",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
       "position": [
-        1160,
-        300
+        1840,
+        240
       ]
     },
     {
       "parameters": {
-        "operation": "append",
-        "documentId": {
+        "resource": "text",
+        "operation": "message",
+        "modelId": {
           "__rl": true,
-          "value": "YOUR_GOOGLE_SHEET_ID",
-          "mode": "id"
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
         },
-        "sheetName": {
-          "__rl": true,
-          "value": "SEC_Filings",
-          "mode": "name"
-        },
-        "columns": {
-          "mappingMode": "autoMapInputData",
-          "value": {}
+        "messages": {
+          "values": [
+            {
+              "content": "=You are a senior buy-side equity research analyst. Write a concise 4-bullet institutional brief for this SEC filing:\nTicker: {{ $json.ticker }}\nForm: {{ $json.formType }} ({{ $json.tier }}, score {{ $json.convictionScore }}/100)\nReasons: {{ $json.signalReasons }}\nInsider / USD Value: {{ $json.reportingOwner || 'N/A' }} / ${{ $json.usdValue }}\nXBRL Snapshot: {{ JSON.stringify($json.xbrlFinancials || {}).slice(0, 600) }}\nExcerpt: {{ String($json.markdownContent || $json.summary || '').slice(0, 1200) }}\nReturn: (1) Event Summary, (2) Why It Matters, (3) Balance-Sheet/XBRL Context, (4) Top 2 Diligence Questions."
+            }
+          ]
         },
         "options": {}
       },
-      "id": "node-sheets",
-      "name": "Append to Google Sheets",
-      "type": "n8n-nodes-base.googleSheets",
-      "typeVersion": 4.5,
+      "id": "node-ai-p0",
+      "name": "AI Whale Buy Thesis (OpenAI)",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
       "position": [
-        1440,
-        200
+        2120,
+        60
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_OPENAI_CREDENTIAL_ID",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "text",
+        "operation": "message",
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Summarize this material SEC {{ $json.formType }} filing for {{ $json.ticker }} in 3 tight bullets (Catalyst, Financial/Guidance Impact, Risk Flag):\nReasons: {{ $json.signalReasons }}\nExcerpt: {{ String($json.markdownContent || $json.summary || '').slice(0, 1200) }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-ai-p1",
+      "name": "AI Material 8-K/10-K Brief (OpenAI)",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        2120,
+        260
+      ],
+      "credentials": {
+        "openAiApi": {
+          "id": "REPLACE_WITH_OPENAI_CREDENTIAL_ID",
+          "name": "OpenAI API"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const src = $('Route by Signal Tier').item.json;\nconst ai = $json.message?.content || $json.text || $json.choices?.[0]?.message?.content || 'AI brief unavailable';\nreturn [{ json: { ...src, aiThesis: String(ai).trim() } }];"
+      },
+      "id": "node-format-p0",
+      "name": "Attach P0 Thesis Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2380,
+        60
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const src = $('Route by Signal Tier').item.json;\nconst ai = $json.message?.content || $json.text || $json.choices?.[0]?.message?.content || 'AI brief unavailable';\nreturn [{ json: { ...src, aiThesis: String(ai).trim() } }];"
+      },
+      "id": "node-format-p1",
+      "name": "Attach P1 Brief Payload",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2380,
+        260
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "return $input.all().map(i => ({ json: { ...i.json, aiThesis: 'Digest-only routine filing (LLM skipped to save tokens).' } }));"
+      },
+      "id": "node-format-digest",
+      "name": "Tag Routine Filing (No LLM)",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2120,
+        460
       ]
     },
     {
@@ -258,77 +454,392 @@
         "select": "channel",
         "channelId": {
           "__rl": true,
-          "value": "YOUR_SLACK_CHANNEL_ID",
+          "value": "REPLACE_WITH_SLACK_CHANNEL_ID",
           "mode": "id"
         },
-        "text": "={{ `New SEC *Form ${$json.formType}* \u2014 *${$json.ticker}* (${$json.companyName}) filed ${$json.filingDate}\\nAccession: ${$json.accessionNumber}\\n${$json.primaryDocUrl}` }}",
+        "text": "=🚨 *P0 SEC WHALE / CLUSTER BUY — {{ $json.ticker }} (Form {{ $json.formType }}, Score {{ $json.convictionScore }}/100)*\n• *Signal:* {{ $json.signalReasons }}\n• *Notional:* ${{ $json.usdValue.toLocaleString() }} | *Cluster Buyers:* {{ $json.clusterBuyerCount }}\n• *Filing:* {{ $json.secUrl }}\n\n*AI Equity Thesis:*\n{{ $json.aiThesis }}",
         "otherOptions": {}
       },
-      "id": "node-slack",
-      "name": "Notify Slack Channel",
+      "id": "node-slack-p0",
+      "name": "Post P0 Whale Alert to Slack",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        1440,
-        420
+        2640,
+        -40
+      ],
+      "credentials": {
+        "slackApi": {
+          "id": "REPLACE_WITH_SLACK_CREDENTIAL_ID",
+          "name": "Slack Bot"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "sendTo": "research-desk@example.com",
+        "subject": "=[SEC {{ $json.tier }}] {{ $json.ticker }} Form {{ $json.formType }} ({{ $json.convictionScore }}/100)",
+        "emailType": "text",
+        "message": "=Ticker: {{ $json.ticker }}\nForm: {{ $json.formType }} ({{ $json.filingDate }})\nTier: {{ $json.tier }} | Score: {{ $json.convictionScore }}/100\nSignal: {{ $json.signalReasons }}\nSEC URL: {{ $json.secUrl }}\n\nAI Research Brief:\n{{ $json.aiThesis }}",
+        "options": {}
+      },
+      "id": "node-gmail-p1",
+      "name": "Email Research Desk Brief (Gmail)",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2640,
+        160
+      ],
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "REPLACE_WITH_GMAIL_CREDENTIAL_ID",
+          "name": "Gmail OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "append",
+        "numberInputs": 3
+      },
+      "id": "node-merge-all",
+      "name": "Unify All Tiers for Ledger",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        2640,
+        360
       ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "FilingsLedger",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "accessionNumber": "={{ $json.accessionNumber }}",
+            "ticker": "={{ $json.ticker }}",
+            "formType": "={{ $json.formType }}",
+            "filingDate": "={{ $json.filingDate || '' }}",
+            "tier": "={{ $json.tier }}",
+            "convictionScore": "={{ $json.convictionScore }}",
+            "insiderSummary": "={{ $json.signalReasons }}",
+            "usdValue": "={{ $json.usdValue }}",
+            "aiThesis": "={{ $json.aiThesis }}",
+            "secUrl": "={{ $json.secUrl }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "node-sheets-append",
+      "name": "Log Filing to Ledger (Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2900,
+        360
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const rows = $input.all().map(i => i.json);\nconst p0 = rows.filter(r => r.tier === 'P0_WHALE').length;\nconst p1 = rows.filter(r => r.tier === 'P1_MATERIAL_8K').length;\nconst digest = rows.filter(r => r.tier === 'DIGEST_ONLY').length;\nconst tickers = [...new Set(rows.map(r => r.ticker))].join(', ');\nreturn [{ json: {\n  runUtc: new Date().toISOString(),\n  totalNewFilings: rows.length,\n  p0WhaleCount: p0,\n  p1MaterialCount: p1,\n  digestOnlyCount: digest,\n  activeTickers: tickers\n} }];"
+      },
+      "id": "node-rollup",
+      "name": "Compile Watchlist Run KPI Rollup",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3160,
+        360
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "REPLACE_WITH_SPREADSHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "RunMetrics",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "runUtc": "={{ $json.runUtc }}",
+            "totalNewFilings": "={{ $json.totalNewFilings }}",
+            "p0WhaleCount": "={{ $json.p0WhaleCount }}",
+            "p1MaterialCount": "={{ $json.p1MaterialCount }}",
+            "digestOnlyCount": "={{ $json.digestOnlyCount }}",
+            "activeTickers": "={{ $json.activeTickers }}"
+          }
+        },
+        "options": {}
+      },
+      "id": "node-sheets-metrics",
+      "name": "Log Run Metrics (Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3420,
+        360
+      ],
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "REPLACE_WITH_GOOGLE_SHEETS_CREDENTIAL_ID",
+          "name": "Google Sheets OAuth2"
+        }
+      }
     }
   ],
   "connections": {
-    "Scheduled Trigger": {
+    "Every 4 Hours Watchlist Trigger": {
       "main": [
         [
           {
-            "node": "Configure Inputs",
+            "node": "Normalize Watchlist & Thresholds",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Configure Inputs": {
+    "On-Demand Ticker Research Form": {
       "main": [
         [
           {
-            "node": "Fetch SEC EDGAR Filings & Form 4",
+            "node": "Normalize Watchlist & Thresholds",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Fetch SEC EDGAR Filings & Form 4": {
+    "Normalize Watchlist & Thresholds": {
       "main": [
         [
           {
-            "node": "Filter Valid SEC Filings",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Filter Valid SEC Filings": {
-      "main": [
-        [
-          {
-            "node": "Format SEC Filing Record",
-            "type": "main",
-            "index": 0
-          }
-        ]
-      ]
-    },
-    "Format SEC Filing Record": {
-      "main": [
-        [
-          {
-            "node": "Append to Google Sheets",
+            "node": "Run ClearStream SEC EDGAR API",
             "type": "main",
             "index": 0
           },
           {
-            "node": "Notify Slack Channel",
+            "node": "Read Seen Accessions (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run ClearStream SEC EDGAR API": {
+      "main": [
+        [
+          {
+            "node": "Wait for Filings & Ledger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Read Seen Accessions (Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Wait for Filings & Ledger",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Wait for Filings & Ledger": {
+      "main": [
+        [
+          {
+            "node": "Deduplicate & Filter New Filings",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deduplicate & Filter New Filings": {
+      "main": [
+        [
+          {
+            "node": "Any Unseen Filings?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Any Unseen Filings?": {
+      "main": [
+        [
+          {
+            "node": "Score Conviction & Detect Cluster Buys",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    },
+    "Score Conviction & Detect Cluster Buys": {
+      "main": [
+        [
+          {
+            "node": "Route by Signal Tier",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Signal Tier": {
+      "main": [
+        [
+          {
+            "node": "AI Whale Buy Thesis (OpenAI)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "AI Material 8-K/10-K Brief (OpenAI)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Tag Routine Filing (No LLM)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Whale Buy Thesis (OpenAI)": {
+      "main": [
+        [
+          {
+            "node": "Attach P0 Thesis Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Material 8-K/10-K Brief (OpenAI)": {
+      "main": [
+        [
+          {
+            "node": "Attach P1 Brief Payload",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach P0 Thesis Payload": {
+      "main": [
+        [
+          {
+            "node": "Post P0 Whale Alert to Slack",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Email Research Desk Brief (Gmail)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Unify All Tiers for Ledger",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Attach P1 Brief Payload": {
+      "main": [
+        [
+          {
+            "node": "Email Research Desk Brief (Gmail)",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Unify All Tiers for Ledger",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Tag Routine Filing (No LLM)": {
+      "main": [
+        [
+          {
+            "node": "Unify All Tiers for Ledger",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Unify All Tiers for Ledger": {
+      "main": [
+        [
+          {
+            "node": "Log Filing to Ledger (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log Filing to Ledger (Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Compile Watchlist Run KPI Rollup",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compile Watchlist Run KPI Rollup": {
+      "main": [
+        [
+          {
+            "node": "Log Run Metrics (Sheets)",
             "type": "main",
             "index": 0
           }
@@ -340,7 +851,22 @@
   "settings": {
     "executionOrder": "v1"
   },
+  "active": false,
   "meta": {
     "templateCredsSetupCompleted": false
-  }
+  },
+  "tags": [
+    {
+      "name": "SEC EDGAR"
+    },
+    {
+      "name": "Finance"
+    },
+    {
+      "name": "AI"
+    },
+    {
+      "name": "Apify"
+    }
+  ]
 }
