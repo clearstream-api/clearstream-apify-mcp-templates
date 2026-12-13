@@ -1,52 +1,68 @@
 {
-  "name": "Audit Websites for Technical SEO, llms.txt & AI Search Bots to Sheets & Slack",
+  "name": "Multi-Stage Technical SEO, AI Bot (GEO) Regression Monitor & Auto-llms.txt Remediation Pipeline",
   "nodes": [
     {
       "parameters": {
-        "content": "## Technical SEO, llms.txt & AI Search Bot (GEO) Auditor\n\n### What this workflow does\nAutomatically audits your own or client domains on a recurring schedule over pure HTTP (256 MB RAM, no headless browser):\n- Checks `robots.txt` access rules for **6 AI search crawlers** (`GPTBot`, `ClaudeBot`, `PerplexityBot`, `Google-Extended`, `OAI-SearchBot`, `Applebot-Extended`)\n- Verifies `llms.txt`, `sitemap.xml`, canonical tags, JSON-LD structured schema, H1/meta tags, and Open Graph headers\n- Flags any page with an SEO or AI-readiness score below your threshold\n- Logs every audit row to **Google Sheets** and sends actionable **Slack** alerts\n\n### Who it's for\nSEO agencies, GEO / AI-visibility teams, growth marketers, and web ops teams monitoring production releases.",
-        "height": 360,
-        "width": 440,
+        "content": "## Multi-Stage SEO, AI-Search (GEO) & Auto-llms.txt Remediation Pipeline\n\n### What this workflow does\nRuns an agency-grade technical SEO & AI-visibility audit from **either a weekly schedule (Google Sheets portfolio) or an on-demand client Form trigger**:\n1. **Audits 67+ SEO & GEO signals** via pure-HTTP Apify (`clearstream/seo-technical-audit-ai-api`, `$3.90/1k`) — checks `robots.txt` for 6 AI bots (`GPTBot`, `ClaudeBot`, `PerplexityBot`, `OAI-SearchBot`, `Google-Extended`, `CCBot`), `/llms.txt`, JSON-LD, canonicals & meta tags.\n2. **Detects regressions against Google Sheets baselines** (`scoreDelta`) and routes items across a **3-tier Switch (`CRITICAL` / `WARNING` / `HEALTHY`)**.\n3. **Auto-generates a ready-to-deploy `llms.txt` draft** via `clearstream/sitemap-llms-markdown-crawler-api` (`$2.90/1k`) whenever `/llms.txt` is missing.\n4. **Uses OpenAI** to write exact copy-paste `robots.txt` & JSON-LD patches, sends **Slack P0 + Gmail client remediation reports**, updates **Google Sheets baselines**, and posts a **portfolio-level Slack KPI rollup**.",
+        "height": 420,
+        "width": 520,
         "color": 4
       },
       "id": "note-overview",
-      "name": "Workflow Overview",
+      "name": "1. Architecture & Use Case",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        120,
-        -160
+        -260,
+        -260
       ]
     },
     {
       "parameters": {
-        "content": "## Setup (3 Minutes)\n\n1. **Apify API Token (Free $5/mo credit covers ~1,000 audits):**\n   - Sign up at https://apify.com/clearstream/seo-technical-audit-ai-api\n   - Create an **HTTP Header Auth** credential in n8n:\n     - **Name:** `Authorization`\n     - **Value:** `Bearer YOUR_APIFY_API_TOKEN`\n2. **Edit `Configure Inputs`:** Add the URLs to monitor and adjust `alertBelowScore` (default `90`).\n3. **Connect Google Sheets & Slack:** Select your tracking sheet and SEO alerts channel.",
-        "height": 340,
-        "width": 430,
+        "content": "## 2. Quick Setup (3 Minutes)\n\n1. **Apify API Token (`$5/mo` free credit ≈ ~1,280 SEO audits — no card required):**\n   - Get your free token at https://apify.com/clearstream/seo-technical-audit-ai-api\n   - Create an **HTTP Header Auth** credential in n8n:\n     - **Name:** `Authorization`\n     - **Value:** `Bearer YOUR_APIFY_API_TOKEN`\n   - Select it on both Apify HTTP Request nodes.\n2. **Google Sheets (`Domains` & `Audit_History` tabs):**\n   - Add columns `url`, `previousScore`, `alertThreshold`, `ownerEmail` in `Domains`.\n3. **OpenAI, Slack & Gmail:** Connect your credentials and replace `YOUR_GOOGLE_SHEET_ID` and `YOUR_SLACK_CHANNEL_ID`.",
+        "height": 380,
+        "width": 480,
         "color": 5
       },
       "id": "note-setup",
-      "name": "Setup Instructions",
+      "name": "2. Credentials & Setup",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        600,
-        -160
+        300,
+        -260
       ]
     },
     {
       "parameters": {
-        "content": "## Filtering & Cost Notes\n\n- **Filter Low SEO or AI Scores** alerts only when a page drops below your target score or blocks AI bots.\n- **Format Audit Record** normalizes SEO score, AI-bot readiness, `llms.txt` status, and top issues.\n- **Cost Control:** Runs in 256 MB RAM over pure HTTP (`$4.90 / 1,000 URLs`, `$0` charged on failed fetches).",
-        "height": 260,
-        "width": 430,
+        "content": "## 3. 3-Tier Severity Routing & Auto-llms.txt\n\n- **CRITICAL (`Switch` Output 0):** `overallScore < 70` OR `scoreDelta <= -10` OR any AI search bot blocked -> triggers **Auto-Generate Draft llms.txt** (if missing), **OpenAI Remediation Ticket**, **Slack P0 Alert**, and **Gmail Client Report**.\n- **WARNING (`Switch` Output 1):** `overallScore < alertThreshold` OR missing `/llms.txt` -> checks & drafts `llms.txt` and logs prioritized action items.\n- **HEALTHY (`Switch` Output 2):** Logs audit history and updates baseline score in Google Sheets with zero alert noise.",
+        "height": 300,
+        "width": 520,
         "color": 6
       },
-      "id": "note-output",
-      "name": "Output & Cost Notes",
+      "id": "note-routing",
+      "name": "3. Severity Routing Logic",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
       "position": [
-        1080,
-        -100
+        820,
+        -220
+      ]
+    },
+    {
+      "parameters": {
+        "content": "## 4. Cost Control & Agency Rollup\n\n- **Pure-HTTP 256 MB RAM:** `seo-technical-audit-ai-api` (`$3.90/1k`) & `sitemap-llms-markdown-crawler-api` (`$2.90/1k`) never bill on failed fetches.\n- **Zero Alert Fatigue:** Only regressions and `CRITICAL`/`WARNING` sites trigger LLM + email remediation.\n- **Weekly Executive Summary:** Aggregates average GEO/SEO score, total blocked AI bots, and worst score drops into one clean Slack rollup.",
+        "height": 280,
+        "width": 460,
+        "color": 7
+      },
+      "id": "note-rollup",
+      "name": "4. Cost Control & Rollup",
+      "type": "n8n-nodes-base.stickyNote",
+      "typeVersion": 1,
+      "position": [
+        1400,
+        -220
       ]
     },
     {
@@ -54,54 +70,109 @@
         "rule": {
           "interval": [
             {
-              "field": "hours",
-              "hoursInterval": 24
+              "field": "weeks",
+              "triggerAtDay": [
+                1
+              ],
+              "triggerAtHour": 8
             }
           ]
         }
       },
       "id": "node-schedule",
-      "name": "Scheduled Trigger",
+      "name": "Weekly Portfolio Audit (Mon 8 AM)",
       "type": "n8n-nodes-base.scheduleTrigger",
       "typeVersion": 1.2,
       "position": [
-        160,
-        300
+        -240,
+        240
       ]
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
+        "formTitle": "On-Demand SEO & AI Search (GEO) Audit",
+        "formDescription": "Submit any domain to audit 67+ technical SEO signals, 6 AI crawlers, and /llms.txt readiness.",
+        "formFields": {
+          "values": [
             {
-              "id": "cfg-1",
-              "name": "urls",
-              "value": "={{ [\"https://stripe.com\", \"https://docs.apify.com\"] }}",
-              "type": "array"
+              "fieldLabel": "Website URL",
+              "fieldType": "text",
+              "placeholder": "https://example.com",
+              "requiredField": true
             },
             {
-              "id": "cfg-2",
-              "name": "checkDomainFiles",
-              "value": true,
-              "type": "boolean"
+              "fieldLabel": "Recipient Email",
+              "fieldType": "email",
+              "placeholder": "seo-team@example.com",
+              "requiredField": true
             },
             {
-              "id": "cfg-3",
-              "name": "alertBelowScore",
-              "value": 95,
-              "type": "number"
+              "fieldLabel": "Minimum Target Score",
+              "fieldType": "number",
+              "placeholder": "85"
             }
           ]
         },
         "options": {}
       },
-      "id": "node-config",
-      "name": "Configure Inputs",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "id": "node-form",
+      "name": "On-Demand Audit Form",
+      "type": "n8n-nodes-base.formTrigger",
+      "typeVersion": 2.2,
       "position": [
-        400,
-        300
+        -240,
+        460
+      ],
+      "webhookId": "clearstream-seo-geo-audit-form"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Domains",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "node-read-domains",
+      "name": "Read Monitored Domains",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        0,
+        240
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Normalize both Scheduled Sheet rows and On-Demand Form submissions\nconst items = $input.all();\nconst out = [];\nfor (const item of items) {\n  const j = item.json || {};\n  const rawUrl = String(j.url || j['Website URL'] || '').trim();\n  if (!rawUrl) continue;\n  const url = /^https?:\\/\\//i.test(rawUrl) ? rawUrl : `https://${rawUrl}`;\n  out.push({\n    json: {\n      url,\n      previousScore: j.previousScore !== undefined && j.previousScore !== '' ? Number(j.previousScore) : null,\n      alertThreshold: Number(j.alertThreshold || j['Minimum Target Score'] || 85),\n      ownerEmail: String(j.ownerEmail || j['Recipient Email'] || '').trim(),\n      triggerSource: j['Website URL'] ? 'form' : 'schedule',\n    },\n  });\n}\nreturn out.length ? out : [{ json: { url: 'https://docs.apify.com', previousScore: 90, alertThreshold: 85, ownerEmail: '', triggerSource: 'fallback' } }];"
+      },
+      "id": "node-normalize-targets",
+      "name": "Normalize Target Inputs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        240,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "batchSize": 5,
+        "options": {}
+      },
+      "id": "node-batch",
+      "name": "Batch Domains (5 per Call)",
+      "type": "n8n-nodes-base.splitInBatches",
+      "typeVersion": 3,
+      "position": [
+        480,
+        340
       ]
     },
     {
@@ -112,20 +183,119 @@
         "genericAuthType": "httpHeaderAuth",
         "sendBody": true,
         "specifyBody": "json",
-        "jsonBody": "={{ JSON.stringify({ urls: $json.urls, checkDomainFiles: $json.checkDomainFiles, followRedirects: true, concurrency: 5 }) }}",
+        "jsonBody": "={{ JSON.stringify({ urls: [$json.url], checkDomainFiles: true, followRedirects: true, concurrency: 5 }) }}",
         "options": {
           "timeout": 120000
         }
       },
-      "id": "node-apify",
-      "name": "Run SEO & AI Search Audit",
+      "id": "node-apify-seo",
+      "name": "Run Technical SEO & AI Bot Audit (Apify)",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
       "position": [
-        660,
-        300
+        720,
+        340
       ],
-      "notes": "Pure-HTTP 256 MB Apify Actor (clearstream/seo-technical-audit-ai-api). Set HTTP Header Auth: Authorization = Bearer YOUR_APIFY_TOKEN."
+      "notes": "Pure-HTTP 256 MB Apify Actor (clearstream/seo-technical-audit-ai-api, $3.90/1k). Uses HTTP Header Auth: Authorization = Bearer YOUR_APIFY_TOKEN."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Compare live audit result against Google Sheets baseline and classify severity\nconst target = $('Batch Domains (5 per Call)').first()?.json || {};\nconst rows = $input.all();\nreturn rows.map((row) => {\n  const r = row.json || {};\n  const overallScore = Number(r.overallScore ?? r.seoScore ?? 0);\n  const aiReadinessScore = Number(r.aiReadinessScore ?? r.geoScore ?? overallScore);\n  const prev = target.previousScore !== null && target.previousScore !== undefined ? Number(target.previousScore) : null;\n  const scoreDelta = prev !== null ? Number((overallScore - prev).toFixed(1)) : 0;\n  const threshold = Number(target.alertThreshold || 85);\n  const hasLlmsTxt = Boolean(r.hasLlmsTxt ?? r.domainFiles?.llmsTxt?.exists ?? false);\n  const blockedAiBots = Array.isArray(r.blockedAiBots) ? r.blockedAiBots : [];\n  const issues = Array.isArray(r.issues) ? r.issues : [];\n\n  let severity = 'HEALTHY';\n  if (overallScore < 70 || scoreDelta <= -10 || blockedAiBots.length > 0) {\n    severity = 'CRITICAL';\n  } else if (overallScore < threshold || !hasLlmsTxt || issues.length >= 3) {\n    severity = 'WARNING';\n  }\n\n  return {\n    json: {\n      auditedAt: new Date().toISOString(),\n      url: r.url || target.url || '',\n      title: r.title || '',\n      overallScore,\n      previousScore: prev,\n      scoreDelta,\n      aiReadinessScore,\n      hasLlmsTxt,\n      blockedAiBots: blockedAiBots.join(', '),\n      blockedAiBotCount: blockedAiBots.length,\n      issuesCount: issues.length,\n      topIssues: issues.slice(0, 6),\n      severity,\n      ownerEmail: target.ownerEmail || '',\n      triggerSource: target.triggerSource || 'schedule',\n    },\n  };\n});"
+      },
+      "id": "node-classify",
+      "name": "Compute Score Delta & Severity",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        960,
+        340
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.severity }}",
+                    "rightValue": "CRITICAL",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "CRITICAL"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.severity }}",
+                    "rightValue": "WARNING",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "WARNING"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 2
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.severity }}",
+                    "rightValue": "HEALTHY",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "HEALTHY"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-switch",
+      "name": "Route by Audit Severity",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.2,
+      "position": [
+        1200,
+        340
+      ]
     },
     {
       "parameters": {
@@ -138,12 +308,12 @@
           },
           "conditions": [
             {
-              "id": "cond-main",
-              "leftValue": "={{ Number($json.overallScore ?? $json.seoScore ?? 0) }}",
-              "rightValue": "={{ Number($('Configure Inputs').first().json.alertBelowScore || 95) }}",
+              "id": "cond-missing-llms",
+              "leftValue": "={{ $json.hasLlmsTxt }}",
+              "rightValue": false,
               "operator": {
-                "type": "number",
-                "operation": "lte"
+                "type": "boolean",
+                "operation": "equals"
               }
             }
           ],
@@ -151,78 +321,112 @@
         },
         "options": {}
       },
-      "id": "node-filter",
-      "name": "Filter Pages Needing Attention",
-      "type": "n8n-nodes-base.filter",
+      "id": "node-if-llms",
+      "name": "Missing llms.txt?",
+      "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
       "position": [
-        920,
-        300
+        1460,
+        160
       ]
     },
     {
       "parameters": {
-        "assignments": {
-          "assignments": [
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/clearstream~sitemap-llms-markdown-crawler-api/run-sync-get-dataset-items?clean=true",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={{ JSON.stringify({ startUrls: [$json.url], crawlMode: 'sitemap_first', maxPages: 15, generateLlmsTxt: true, includeRagChunks: false }) }}",
+        "options": {
+          "timeout": 120000
+        }
+      },
+      "id": "node-apify-llms",
+      "name": "Auto-Generate Draft llms.txt (Apify Crawler)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1720,
+        60
+      ],
+      "notes": "Automatically crawls the site's XML sitemap over pure HTTP ($2.90/1k) to generate a deployable /llms.txt index whenever one is missing."
+    },
+    {
+      "parameters": {
+        "jsCode": "// Assemble remediation prompt context combining audit metrics + optional auto-generated llms.txt entries\nconst audit = $('Compute Score Delta & Severity').first()?.json || {};\nconst crawled = $input.all().map((x) => x.json).filter((x) => x && (x.url || x.llmsEntry));\nconst llmsLines = crawled\n  .slice(0, 12)\n  .map((p) => p.llmsEntry || `- [${p.title || p.url}](${p.url}): ${String(p.description || '').slice(0, 120)}`)\n  .join('\\n');\n\nreturn [{\n  json: {\n    ...audit,\n    draftLlmsTxt: llmsLines ? `# ${audit.title || audit.url}\\n\\n## Key Pages\\n${llmsLines}` : '(Already present or no sitemap pages discovered)',\n  },\n}];"
+      },
+      "id": "node-build-context",
+      "name": "Assemble Remediation Context",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1980,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "messages": {
+          "values": [
             {
-              "id": "out-1",
-              "name": "auditedAt",
-              "value": "={{ $now.toISO() }}",
-              "type": "string"
-            },
-            {
-              "id": "out-2",
-              "name": "url",
-              "value": "={{ $json.url || '' }}",
-              "type": "string"
-            },
-            {
-              "id": "out-3",
-              "name": "overallScore",
-              "value": "={{ $json.overallScore ?? $json.seoScore ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "out-4",
-              "name": "aiReadinessScore",
-              "value": "={{ $json.aiReadinessScore ?? $json.geoScore ?? '' }}",
-              "type": "string"
-            },
-            {
-              "id": "out-5",
-              "name": "hasLlmsTxt",
-              "value": "={{ String($json.hasLlmsTxt ?? $json.domainFiles?.llmsTxt?.exists ?? false) }}",
-              "type": "string"
-            },
-            {
-              "id": "out-6",
-              "name": "blockedAiBots",
-              "value": "={{ Array.isArray($json.blockedAiBots) ? $json.blockedAiBots.join(', ') : '' }}",
-              "type": "string"
-            },
-            {
-              "id": "out-7",
-              "name": "title",
-              "value": "={{ $json.title || '' }}",
-              "type": "string"
-            },
-            {
-              "id": "out-8",
-              "name": "issuesCount",
-              "value": "={{ Array.isArray($json.issues) ? $json.issues.length : 0 }}",
-              "type": "number"
+              "content": "={{ `You are a Principal Technical SEO & AI-Search (GEO) Engineer. Draft a concise, actionable remediation ticket for ${$json.url}.\\n\\nAudit Metrics:\\n- Overall Score: ${$json.overallScore}/100 (Delta vs previous: ${$json.scoreDelta})\\n- AI Readiness Score: ${$json.aiReadinessScore}/100\\n- Has /llms.txt: ${$json.hasLlmsTxt}\\n- Blocked AI Crawlers: ${$json.blockedAiBots || 'None'}\\n- Top Issues: ${JSON.stringify($json.topIssues)}\\n- Auto-Generated llms.txt Draft:\\n${$json.draftLlmsTxt}\\n\\nProvide:\\n1) Executive summary (2 sentences)\\n2) Exact robots.txt patch (if AI bots are blocked)\\n3) Top 3 prioritized engineering fixes with code snippets.` }}"
             }
           ]
         },
         "options": {}
       },
-      "id": "node-format",
-      "name": "Format SEO Audit Record",
-      "type": "n8n-nodes-base.set",
-      "typeVersion": 3.4,
+      "id": "node-openai",
+      "name": "Draft AI Remediation Ticket (OpenAI)",
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
       "position": [
-        1160,
-        300
+        2220,
+        160
+      ]
+    },
+    {
+      "parameters": {
+        "select": "channel",
+        "channelId": {
+          "__rl": true,
+          "value": "YOUR_SLACK_CHANNEL_ID",
+          "mode": "id"
+        },
+        "text": "={{ `*${$('Assemble Remediation Context').first().json.severity} SEO / AI-Search Alert — ${$('Assemble Remediation Context').first().json.url}*\\n• Score: *${$('Assemble Remediation Context').first().json.overallScore}/100* (Delta: ${$('Assemble Remediation Context').first().json.scoreDelta}) | AI Readiness: ${$('Assemble Remediation Context').first().json.aiReadinessScore}/100\\n• Blocked AI Bots: ${$('Assemble Remediation Context').first().json.blockedAiBots || 'None'} | llms.txt: ${$('Assemble Remediation Context').first().json.hasLlmsTxt}\\n\\n*AI Remediation Plan:*\\n${String($json.message?.content || $json.text || '').slice(0, 1400)}` }}",
+        "otherOptions": {}
+      },
+      "id": "node-slack-alert",
+      "name": "Send Slack Remediation Alert",
+      "type": "n8n-nodes-base.slack",
+      "typeVersion": 2.2,
+      "position": [
+        2480,
+        80
+      ]
+    },
+    {
+      "parameters": {
+        "sendTo": "={{ $('Assemble Remediation Context').first().json.ownerEmail || 'seo-team@example.com' }}",
+        "subject": "={{ `[${$('Assemble Remediation Context').first().json.severity}] Technical SEO & AI Bot Audit: ${$('Assemble Remediation Context').first().json.url} (${$('Assemble Remediation Context').first().json.overallScore}/100)` }}",
+        "emailType": "text",
+        "message": "={{ `Technical SEO & AI-Search (GEO) Audit Report\\n\\nURL: ${$('Assemble Remediation Context').first().json.url}\\nOverall Score: ${$('Assemble Remediation Context').first().json.overallScore}/100 (Delta: ${$('Assemble Remediation Context').first().json.scoreDelta})\\nAI Readiness: ${$('Assemble Remediation Context').first().json.aiReadinessScore}/100\\nBlocked AI Bots: ${$('Assemble Remediation Context').first().json.blockedAiBots || 'None'}\\nHas /llms.txt: ${$('Assemble Remediation Context').first().json.hasLlmsTxt}\\n\\n--- AI Remediation Ticket ---\\n${$json.message?.content || $json.text || ''}\\n\\n--- Draft /llms.txt ---\\n${$('Assemble Remediation Context').first().json.draftLlmsTxt}` }}",
+        "options": {}
+      },
+      "id": "node-gmail",
+      "name": "Email Client Remediation Report",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2480,
+        260
       ]
     },
     {
@@ -235,7 +439,7 @@
         },
         "sheetName": {
           "__rl": true,
-          "value": "SEO_Audits",
+          "value": "Audit_History",
           "mode": "name"
         },
         "columns": {
@@ -244,13 +448,62 @@
         },
         "options": {}
       },
-      "id": "node-sheets",
-      "name": "Append to Google Sheets",
+      "id": "node-sheets-history",
+      "name": "Append Audit History (Sheets)",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        1440,
-        200
+        1500,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "YOUR_GOOGLE_SHEET_ID",
+          "mode": "id"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "Domains",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "url": "={{ $json.url }}",
+            "previousScore": "={{ $json.overallScore }}",
+            "lastAuditedAt": "={{ $json.auditedAt }}",
+            "lastSeverity": "={{ $json.severity }}"
+          },
+          "matchingColumns": [
+            "url"
+          ]
+        },
+        "options": {}
+      },
+      "id": "node-sheets-baseline",
+      "name": "Update Domain Baseline (Sheets)",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1760,
+        460
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// Aggregate portfolio-wide weekly SEO & GEO KPIs once all batches finish\nconst rows = $input.all().map((i) => i.json || {});\nconst total = rows.length;\nconst avgScore = total ? (rows.reduce((s, r) => s + Number(r.overallScore || 0), 0) / total).toFixed(1) : '0';\nconst critical = rows.filter((r) => r.severity === 'CRITICAL').length;\nconst warnings = rows.filter((r) => r.severity === 'WARNING').length;\nconst missingLlms = rows.filter((r) => !r.hasLlmsTxt).length;\nconst blockedSites = rows.filter((r) => Number(r.blockedAiBotCount || 0) > 0).length;\nreturn [{\n  json: {\n    totalSites: total,\n    avgScore,\n    critical,\n    warnings,\n    healthy: total - critical - warnings,\n    missingLlms,\n    blockedSites,\n    summary: `Weekly SEO & AI-Search (GEO) Portfolio Rollup: ${total} sites audited | Avg Score: ${avgScore}/100 | CRITICAL: ${critical} | WARNING: ${warnings} | Missing /llms.txt: ${missingLlms} | AI Bots Blocked: ${blockedSites}`,\n  },\n}];"
+      },
+      "id": "node-aggregate",
+      "name": "Aggregate Portfolio KPIs",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2020,
+        460
       ]
     },
     {
@@ -261,74 +514,217 @@
           "value": "YOUR_SLACK_CHANNEL_ID",
           "mode": "id"
         },
-        "text": "={{ `SEO / AI-Search Audit Alert for *${$json.url}*: Overall Score ${$json.overallScore} | AI Readiness: ${$json.aiReadinessScore} | llms.txt: ${$json.hasLlmsTxt} | Blocked AI Bots: ${$json.blockedAiBots || 'None'} (${$json.issuesCount} issues)` }}",
+        "text": "={{ $json.summary }}",
         "otherOptions": {}
       },
-      "id": "node-slack",
-      "name": "Notify Slack Channel",
+      "id": "node-slack-rollup",
+      "name": "Post Weekly Executive Rollup",
       "type": "n8n-nodes-base.slack",
       "typeVersion": 2.2,
       "position": [
-        1440,
-        420
+        2280,
+        460
       ]
     }
   ],
   "connections": {
-    "Scheduled Trigger": {
+    "Weekly Portfolio Audit (Mon 8 AM)": {
       "main": [
         [
           {
-            "node": "Configure Inputs",
+            "node": "Read Monitored Domains",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Configure Inputs": {
+    "On-Demand Audit Form": {
       "main": [
         [
           {
-            "node": "Run SEO & AI Search Audit",
+            "node": "Normalize Target Inputs",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Run SEO & AI Search Audit": {
+    "Read Monitored Domains": {
       "main": [
         [
           {
-            "node": "Filter Pages Needing Attention",
+            "node": "Normalize Target Inputs",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Filter Pages Needing Attention": {
+    "Normalize Target Inputs": {
       "main": [
         [
           {
-            "node": "Format SEO Audit Record",
+            "node": "Batch Domains (5 per Call)",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Format SEO Audit Record": {
+    "Batch Domains (5 per Call)": {
       "main": [
         [
           {
-            "node": "Append to Google Sheets",
+            "node": "Aggregate Portfolio KPIs",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Run Technical SEO & AI Bot Audit (Apify)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Run Technical SEO & AI Bot Audit (Apify)": {
+      "main": [
+        [
+          {
+            "node": "Compute Score Delta & Severity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Compute Score Delta & Severity": {
+      "main": [
+        [
+          {
+            "node": "Route by Audit Severity",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Route by Audit Severity": {
+      "main": [
+        [
+          {
+            "node": "Missing llms.txt?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Missing llms.txt?",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Append Audit History (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Missing llms.txt?": {
+      "main": [
+        [
+          {
+            "node": "Auto-Generate Draft llms.txt (Apify Crawler)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Assemble Remediation Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Auto-Generate Draft llms.txt (Apify Crawler)": {
+      "main": [
+        [
+          {
+            "node": "Assemble Remediation Context",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Assemble Remediation Context": {
+      "main": [
+        [
+          {
+            "node": "Draft AI Remediation Ticket (OpenAI)",
             "type": "main",
             "index": 0
           },
           {
-            "node": "Notify Slack Channel",
+            "node": "Append Audit History (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Draft AI Remediation Ticket (OpenAI)": {
+      "main": [
+        [
+          {
+            "node": "Send Slack Remediation Alert",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Email Client Remediation Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Append Audit History (Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Update Domain Baseline (Sheets)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Domain Baseline (Sheets)": {
+      "main": [
+        [
+          {
+            "node": "Batch Domains (5 per Call)",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Aggregate Portfolio KPIs": {
+      "main": [
+        [
+          {
+            "node": "Post Weekly Executive Rollup",
             "type": "main",
             "index": 0
           }
